@@ -7,6 +7,7 @@ import {hideWhileLocked,watchWorkspace} from './editor/workspace'
 import {es,t} from './engine/language'
 import {pack,parseDeck} from './engine/model'
 import {deck} from './engine/session'
+import {keepOffline} from './offline'
 import {start} from './saving/autosave'
 import {Recovery} from './saving/Recovery'
 import './style.css'
@@ -33,3 +34,4 @@ async function open(){
  if(import.meta.env.MODE==='test')void import('../tests/expose')
 }
 void open()
+keepOffline()

@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import {build,defineConfig,type Plugin,type Rollup} from 'vite'
 
 const local=(name:string)=>path.resolve(import.meta.dirname,name)
-const policy="default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'"
+const policy="default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'"
 
 /** Keeps script text from closing the tag it is stored in. */
 const inline=(code:string)=>code.replace(/<\/(script)/gi,'<\\/$1').replace(/<!--/g,'<\\!--')

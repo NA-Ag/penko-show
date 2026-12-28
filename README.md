@@ -8,7 +8,7 @@ Open it at [show.penkosoftware.org](https://show.penkosoftware.org/).
 
 - **Private by design**: no accounts, no tracking and no uploads. Your slides stay on your computer.
 - **Saved as you work**: your presentation is still there after a refresh, with a list of files and a Trash.
-- **Works offline**: the whole app is one HTML file you can keep and open from disk.
+- **Works offline**: after your first visit, the website opens without internet. The whole app is also one HTML file you can keep and open from disk.
 - **Templates**: 15 design collections and 12 full presentations, plus themes and a slide master.
 - **Drawing and data**: text, shapes, freehand drawing, a paint tool with layers, tables, charts, function plots and connected diagrams.
 - **Asset library**: icons, illustrations, 3D objects, photos, museum pictures, classroom graphics, backgrounds and sounds.

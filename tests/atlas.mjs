@@ -1,0 +1,57 @@
+import {firefox,chromium} from '../../penko-writer/node_modules/playwright/index.mjs'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch()
+ try{
+  const p=await browser.newPage({locale:'en-US',offline:true,viewport:{width:1366,height:768}})
+  p.setDefaultTimeout(6000)
+  const errors=[]
+  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  await p.goto(pathToFileURL('dist/Penko-Show.html').href)
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  await click('Templates')
+  await click('Full presentation templates')
+  await click('Nature atlas')
+  await click('View');await click('Slide map')
+  const card=p.locator('#menu [data-pin="1"]')
+  await card.press('ArrowRight')
+  await p.getByLabel('Map slide').selectOption('1')
+  await p.getByLabel('Destination name').fill('Blue water')
+  await click('Apply')
+  assert.equal(await p.evaluate(()=>deck.slides[1].pin.x),305)
+  await p.keyboard.press('Control+z')
+  const {writeFileSync}=await import('node:fs')
+  if(engine===chromium)writeFileSync('examples/Nature-atlas.pshow',await p.evaluate(()=>pack(parseDeck(pack(deck)))))
+  const file=p.waitForEvent('download')
+  await p.evaluate(()=>exportPlayer())
+  const path=engine===chromium?'examples/Nature-atlas.html':'.checks/atlas-firefox.html'
+  await (await file).saveAs(path)
+  const v=await browser.newPage({offline:true})
+  v.setDefaultTimeout(4500)
+  v.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+  await v.goto(pathToFileURL(path).href)
+  await v.locator('.atlasPane').screenshot({path:'.checks/atlas-'+engine.name()+'.png'})
+  await v.locator('[data-pin="1"]').click()
+  await v.locator('#screen').getByText('Ocean currents').waitFor()
+  await v.keyboard.press('m')
+  await v.locator('[data-pin="3"]').press('Enter')
+  await v.locator('#screen').getByText('Forest floor').waitFor()
+  await v.getByRole('button',{name:'Map'}).click()
+  await v.keyboard.press('Escape')
+  assert.equal(await v.locator('.atlasPane').count(),0)
+  if(!await p.getByRole('button',{name:'Presenter view',exact:true}).isVisible())await click('View')
+  const popup=p.waitForEvent('popup')
+  await click('Presenter view')
+  const other=await popup
+  await other.locator('.atlasCanvas').waitFor()
+  await click('Zoom in')
+  assert.equal(await p.locator('#show .atlasCanvas').getAttribute('viewBox'),await other.locator('.atlasCanvas').getAttribute('viewBox'))
+  await other.getByLabel('Destination').selectOption('2')
+  await p.locator('#screen').getByText('Night sky').waitFor()
+  await other.getByText('Night sky').waitFor()
+  await click('Exit')
+  assert.deepEqual(errors,[])
+  console.log(engine.name(),'atlas passed')
+ }finally{await browser.close()}
+}

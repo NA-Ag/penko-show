@@ -1,0 +1,66 @@
+import {firefox,chromium} from '../../penko-writer/node_modules/playwright/index.mjs'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch()
+ try{
+  const p=await browser.newPage({locale:'en-US',offline:true,viewport:{width:1366,height:768}})
+  p.setDefaultTimeout(6000)
+  const errors=[]
+  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  await p.goto(pathToFileURL('dist/Penko-Show.html').href)
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  await p.evaluate(()=>{begin(0);show.showModal()})
+  await click('Live tools');await click('Whiteboard')
+  await p.getByLabel('Board style').selectOption({index:1})
+  const pad=p.locator('.liveInk')
+  async function mark(){
+   const r=await pad.boundingBox()
+   await p.mouse.move(r.x+r.width*.22,r.y+r.height*.4)
+   await p.mouse.down()
+   await p.mouse.move(r.x+r.width*.62,r.y+r.height*.4,{steps:12})
+   await p.mouse.up()
+  }
+  const sample=async()=>pad.evaluate(c=>Array.from(c.getContext('2d').getImageData(701,324,1,1).data))
+  await mark()
+  assert.deepEqual(await sample(),[239,70,54,255])
+  const live=name=>p.locator('.livePanel').getByRole('button',{name,exact:true}).click()
+  await live('Undo');assert.notEqual((await sample())[0],239)
+  await live('Redo');assert.equal((await sample())[0],239)
+  await p.keyboard.press('b');assert.deepEqual(await sample(),[0,0,0,255])
+  await p.keyboard.press('b')
+  await p.screenshot({path:'.checks/board-'+engine.name()+'.png'})
+  await p.keyboard.press('w');assert.equal((await sample())[3],0)
+  await live('Magnifier')
+  const r=await pad.boundingBox()
+  await p.mouse.move(r.x+r.width*.5,r.y+r.height*.6)
+  await p.waitForFunction(()=>document.querySelector('.liveInk').getContext('2d').getImageData(720,486,1,1).data[3]===255)
+  await live('Pen');await mark()
+  assert.equal(await p.evaluate(()=>playing),0)
+  const png=p.waitForEvent('download')
+  await live('Save annotated PNG')
+  await (await png).saveAs('.checks/ink-'+engine.name()+'.png')
+  await p.keyboard.press('ArrowRight');assert.equal((await sample())[3],0)
+  await p.keyboard.press('ArrowLeft');assert.equal((await sample())[0],239)
+  await p.evaluate(()=>show.close());await p.waitForSelector('.liveInk',{state:'detached'})
+  const opened=p.waitForEvent('popup')
+  await click('View');await click('Presenter view')
+  const mirror=await opened
+  await click('Live tools');await live('Pen');await mark()
+  assert.equal(await mirror.locator('canvas').evaluate(c=>c.getContext('2d').getImageData(701,324,1,1).data[0]),239)
+  await p.evaluate(()=>show.close());await p.waitForSelector('.liveInk',{state:'detached'})
+  const file=p.waitForEvent('download')
+  await p.evaluate(()=>exportPlayer())
+  const path='.checks/live-'+engine.name()+'.html'
+  await (await file).saveAs(path)
+  const v=await browser.newPage({offline:true})
+  v.on('pageerror',e=>errors.push(e.message))
+  await v.goto(pathToFileURL(path).href)
+  await v.keyboard.press('w')
+  assert.ok(await v.locator('.livePanel').isVisible())
+  assert.equal(await v.locator('.liveInk').count(),1)
+  await v.close()
+  assert.deepEqual(errors,[])
+  console.log(engine.name(),'live passed')
+ }finally{await browser.close()}
+}

@@ -1,0 +1,48 @@
+import {firefox,chromium} from '../../penko-writer/node_modules/playwright/index.mjs'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch()
+ try{
+  const p=await browser.newPage({locale:'en-US',offline:true,viewport:{width:1366,height:768}})
+  p.setDefaultTimeout(5000)
+  const errors=[]
+  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  await p.goto(pathToFileURL('dist/Penko-Show.html').href)
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  await click('Templates')
+  await click('Lagoon')
+  assert.equal(await p.locator('.galleryGrid button').count(),12)
+  await p.screenshot({path:'.checks/gallery-'+engine.name()+'.png'})
+  await click('Question and reveal')
+  await click('Layers')
+  await p.getByLabel('Select layer 1',{exact:true}).check()
+  await p.getByLabel('Select layer 2',{exact:true}).check()
+  await click('Edit selection')
+  await click('Group')
+  const first=p.locator('#stage [data-index="0"]')
+  const second=p.locator('#stage [data-index="1"]')
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await first.getAttribute('transform'),'translate(81 60)')
+  assert.equal(await second.getAttribute('transform'),'translate(81 181)')
+  await click('Ungroup')
+  await p.getByLabel('Font family').selectOption('Georgia')
+  await click('Italic')
+  assert.equal(await second.locator('text').first().getAttribute('font-style'),'italic')
+  await click('Animate or link')
+  await p.getByLabel('Go to slide',{exact:true}).selectOption('3')
+  await click('Layout')
+  await click('Later')
+  await click('Present')
+  const answer=p.locator('#screen [data-index="3"]')
+  assert.equal(await answer.getAttribute('visibility'),'hidden')
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await answer.getAttribute('visibility'),null)
+  await p.keyboard.press('ArrowLeft')
+  assert.equal(await answer.getAttribute('visibility'),'hidden')
+  await p.locator('#screen [role=link]').click()
+  assert.equal(await p.innerText('#controls span'),'4 / 4')
+  assert.deepEqual(errors,[])
+  console.log(engine.name(),'creative passed')
+ }finally{await browser.close()}
+}

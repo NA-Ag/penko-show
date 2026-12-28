@@ -1,0 +1,60 @@
+import {firefox,chromium} from '../../penko-writer/node_modules/playwright/index.mjs'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch()
+ try{
+  const page=await browser.newPage({locale:'en-US',offline:true,acceptDownloads:true})
+  page.setDefaultTimeout(7000)
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto(pathToFileURL('dist/Penko-Show.html').href)
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  page.on('pageerror',e=>console.error(e.message))
+  const open=async()=>{if(!(await page.getByRole('button',{name:'Asset library',exact:true}).isVisible()))await click('Insert');await click('Asset library')}
+  await open();await click('Museum')
+  await page.waitForFunction(()=>[...document.querySelectorAll('.artGrid img')].every(im=>im.naturalWidth))
+  await page.locator('#menu').screenshot({path:'.checks/museum-'+engine.name()+'.png'})
+  await page.locator('#menu input[type=search]').fill('japon azul')
+  await click('The Great Wave');await click('Insert image')
+  assert.ok(await page.evaluate(()=>item().w>item().h&&item().text===museumAssets[0].data))
+  await open();await click('Sounds')
+  await page.locator('.cueTile button').first().click()
+  await page.locator('.cueTile button').nth(1).click()
+  assert.equal(await page.evaluate(()=>parseDeck(pack(deck)).slides[0].cue),'pop')
+  const download=page.waitForEvent('download')
+  await page.evaluate(()=>exportPlayer())
+  const path='.checks/media-'+engine.name()+'.html'
+  await (await download).saveAs(path)
+  const html=(await import('node:fs')).readFileSync(path,'utf8')
+  const unused=await page.evaluate(()=>museumAssets[1].data.slice(400,650))
+  assert.ok(!html.includes(unused))
+  const player=await browser.newPage({offline:true})
+  player.setDefaultTimeout(5000)
+  await player.goto(pathToFileURL(path).href)
+  await player.getByRole('button',{name:'Replay sound'}).click()
+  await player.waitForFunction(()=>cueContext.state==='running')
+  await player.close()
+  await open();await click('My pictures · session')
+  const field=page.locator('#menu input[multiple]')
+  await field.setInputFiles('src/photos/photo-2.jpg')
+  const get=page.waitForEvent('download')
+  await click('Save image pack')
+  const packPath='.checks/per-'+engine.name()+'.penkoassets'
+  await (await get).saveAs(packPath)
+  await click('Clear library');await click('Remove pictures')
+  await field.setInputFiles([packPath,'examples/Met-HD.penkoassets'])
+  await page.waitForFunction(()=>personalMedia.length===7)
+  await click('photo-2.jpg');await click('Remove from library')
+  assert.equal(await page.evaluate(()=>personalMedia.length),6)
+  await field.setInputFiles({name:'bad.penkoassets',mimeType:'application/json',buffer:Buffer.from('{"format":"penko-images-1","images":[{"name":"x","data":"https://example.invalid"}]}')})
+  await page.locator('#menu small').waitFor()
+  assert.equal(await page.evaluate(()=>personalMedia.length),6)
+  await page.setViewportSize({width:390,height:844})
+  await page.evaluate(()=>{es=true;assetGallery(5)})
+  assert.ok(await page.locator('#menu').evaluate(m=>m.scrollWidth<=m.clientWidth))
+  await click('La gran ola');await click('Insertar imagen')
+  assert.deepEqual(errors,[])
+  console.log(engine.name(),'media passed')
+ }finally{await browser.close()}
+}

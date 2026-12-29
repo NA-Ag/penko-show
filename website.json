@@ -1,0 +1,14 @@
+{
+  "name": "Penko Show",
+  "url": "https://show.penkosoftware.org/",
+  "code": "https://github.com/NA-Ag/penko-show",
+  "title": "Penko Show: free private presentation maker",
+  "description": "Make and present slides in your browser for free. Opens PowerPoint files, works offline and turns a presentation into one web page. No account.",
+  "category": "BusinessApplication",
+  "intro": "A free presentation maker that opens in your browser and works without internet.",
+  "points": [
+    "Templates, animation, narration and drawing",
+    "Opens and saves PowerPoint files",
+    "Presenter view with notes and a timer"
+  ]
+}

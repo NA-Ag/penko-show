@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import {build,defineConfig,type Plugin,type Rollup} from 'vite'
+import {website} from './website'
 
 const local=(name:string)=>path.resolve(import.meta.dirname,name)
 const policy="default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'"
@@ -53,7 +54,7 @@ function singleFile():Plugin{
    const icon='data:image/svg+xml;base64,'+fs.readFileSync(local('src/icon.svg')).toString('base64')
    const source=lock('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><title>Penko Show</title><link rel="icon" href="'+icon+'"><style>'+css+'</style></head><body><div id="root"></div><script>'+inline(code)+'</script></body></html>')
    for(const name of Object.keys(bundle))delete bundle[name]
-   for(const fileName of ['index.html','Penko-Show.html','Penko-Present.html'])this.emitFile({type:'asset',fileName,source})
+   for(const fileName of ['index.html','Penko-Show.html','Penko-Present.html'])this.emitFile({type:'asset',fileName,source:fileName==='index.html'?website(source):source})
   }
  }
 }

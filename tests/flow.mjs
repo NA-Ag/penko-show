@@ -10,8 +10,6 @@ for(const engine of [chromium,firefox]){
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto(pathToFileURL('dist/Penko-Show.html').href)
   assert.deepEqual(errors,[])
-  const {Grid}=await import('../../penko-calc/src/engine.js')
-  const {run}=await import('../../penko-calc/src/language.js')
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   page.on('pageerror',e=>console.log(e.message))
   await page.evaluate(()=>{
